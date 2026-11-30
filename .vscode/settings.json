@@ -1,0 +1,5 @@
+{
+  "terminal.integrated.env.windows": {
+    "PATH": "C:\\Program Files\\nodejs;C:\\Users\\LOGI\\AppData\\Local\\Programs\\Git\\cmd;C:\\Users\\LOGI\\AppData\\Local\\Programs\\gh\\bin;${env:PATH}"
+  }
+}

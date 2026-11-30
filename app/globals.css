@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ===== Khun Chai Som palette: ส้มคุณชาย + แดงกำมะหยี่ ===== */
+:root {
+  color-scheme: light;
+  --radius: 0.9rem;
+  --background: oklch(0.985 0.01 70);
+  --foreground: oklch(0.24 0.035 35);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.24 0.035 35);
+  --muted: oklch(0.96 0.018 65);
+  --muted-foreground: oklch(0.5 0.03 45);
+  --primary: oklch(0.69 0.19 46);
+  --primary-foreground: oklch(0.99 0.01 70);
+  --accent: oklch(0.47 0.19 22);
+  --accent-foreground: oklch(0.98 0.01 20);
+  --secondary: oklch(0.95 0.04 58);
+  --secondary-foreground: oklch(0.38 0.1 38);
+  --border: oklch(0.91 0.025 58);
+  --input: oklch(0.88 0.03 58);
+  --ring: oklch(0.69 0.19 46);
+  --destructive: oklch(0.58 0.22 27);
+  --success: oklch(0.6 0.14 152);
+  --warning: oklch(0.76 0.15 75);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.16 0.02 30);
+  --foreground: oklch(0.95 0.015 70);
+  --card: oklch(0.2 0.025 30);
+  --card-foreground: oklch(0.95 0.015 70);
+  --muted: oklch(0.25 0.025 32);
+  --muted-foreground: oklch(0.72 0.03 55);
+  --primary: oklch(0.74 0.17 50);
+  --primary-foreground: oklch(0.18 0.03 35);
+  --accent: oklch(0.56 0.2 22);
+  --accent-foreground: oklch(0.98 0.01 20);
+  --secondary: oklch(0.28 0.05 38);
+  --secondary-foreground: oklch(0.9 0.05 60);
+  --border: oklch(0.3 0.03 32);
+  --input: oklch(0.34 0.035 32);
+  --ring: oklch(0.74 0.17 50);
+  --destructive: oklch(0.63 0.21 25);
+  --success: oklch(0.68 0.14 152);
+  --warning: oklch(0.8 0.14 78);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 3px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--font-thai), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}
+
+@utility velvet-gradient {
+  background-image: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+}
+
+@utility velvet-text {
+  background-image: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+  background-clip: text;
+  color: transparent;
+}
+
+/* Native <progress> styling per modern-web-guidance (separate -webkit- and -moz- pseudo-elements) */
+progress.kcs-progress {
+  --progress-bar-radius: 9999px;
+  --progress-bar-fill: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+  appearance: none;
+  border: 0 solid;
+  overflow: clip;
+  border-radius: var(--progress-bar-radius);
+  background: var(--muted);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+progress.kcs-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress.kcs-progress::-webkit-progress-value {
+  background: var(--progress-bar-fill);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 0.3s;
+}
+
+progress.kcs-progress::-moz-progress-bar {
+  background: var(--progress-bar-fill);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 0.3s;
+}

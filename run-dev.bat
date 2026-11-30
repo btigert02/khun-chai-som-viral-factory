@@ -1,0 +1,6 @@
+@echo off
+set "PATH=C:\Program Files\nodejs;%PATH%"
+echo Starting Khun Chai Som Local Flow Worker (port 4100)...
+start "Khun Chai Som Flow Worker" cmd /k "set PATH=C:\Program Files\nodejs;%PATH% && npm.cmd run flow-worker"
+echo Starting Next.js Web App (http://localhost:3000)...
+npm.cmd run dev
