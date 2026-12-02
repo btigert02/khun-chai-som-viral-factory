@@ -107,3 +107,28 @@ export interface DashboardStats {
   maxPerDay: number;
   nextPost: { scheduled_at_utc: string; slot_time: string; scheduled_date: string } | null;
 }
+
+export type UserRole = "ADMIN" | "MEMBER";
+export type UserStatus = "ACTIVE" | "SUSPENDED";
+
+export interface AppUser {
+  id: string;
+  email: string;
+  full_name: string | null;
+  avatar_url: string | null;
+  google_sub: string | null;
+  role: UserRole;
+  status: UserStatus;
+  login_count: number;
+  last_login_at: string | null;
+  created_at: string;
+}
+
+export interface SessionUser {
+  id: string;
+  email: string;
+  full_name: string | null;
+  avatar_url: string | null;
+  role: UserRole;
+  status: UserStatus;
+}
