@@ -43,6 +43,7 @@ interface Props {
   ingredients: MasterIngredient[];
   slot: PublishSlot | null;
   timezone: string;
+  flowWorkerUrl?: string;
   wrapperEnabled: boolean;
   flowUrl: string;
   autoRun?: boolean;
@@ -66,7 +67,16 @@ function toForm(p: SomProduction): FormState {
   };
 }
 
-export function ProductionEditor({ production, ingredients, slot: initialSlot, timezone, wrapperEnabled, flowUrl, autoRun = false }: Props) {
+export function ProductionEditor({
+  production,
+  ingredients,
+  slot: initialSlot,
+  timezone,
+  flowWorkerUrl = "http://127.0.0.1:4100",
+  wrapperEnabled,
+  flowUrl,
+  autoRun = false,
+}: Props) {
   const router = useRouter();
   const [saved, setSaved] = useState<FormState>(() => toForm(production));
   const [form, setForm] = useState<FormState>(() => toForm(production));
@@ -208,7 +218,11 @@ export function ProductionEditor({ production, ingredients, slot: initialSlot, t
         <div className="min-w-0 flex-1">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
-            <Badge variant="outline">{production.generation_mode === "WRAPPER_API" ? "Flow Wrapper API" : "Assisted Queue"}</Badge>
+            <Badge variant="outline">
+              {wrapperEnabled || production.generation_mode === "WRAPPER_API"
+                ? "Flow Wrapper API (One-Click 1080p)"
+                : "Assisted Queue"}
+            </Badge>
             {slot ? (
               <Badge variant={PUBLISH_STATUS_META[slot.publish_status].variant}>
                 {PUBLISH_STATUS_META[slot.publish_status].label} · {formatThaiDateTime(slot.scheduled_at_utc, timezone)}
@@ -243,6 +257,7 @@ export function ProductionEditor({ production, ingredients, slot: initialSlot, t
       <FlowAutoRunner
         productionId={production.id}
         timezone={timezone}
+        flowWorkerUrl={flowWorkerUrl}
         autoStart={autoRun}
         alreadyScheduled={Boolean(slot) || status === "PUBLISHED"}
         onBeforeStart={async () => {

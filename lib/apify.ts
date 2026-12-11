@@ -1,5 +1,6 @@
 import "server-only";
 import type { ViralCandidate } from "./types";
+import { getCurrentEffectiveSettings } from "./user-settings";
 
 export type CandidateInsert = Omit<ViralCandidate, "id" | "status" | "scraped_at">;
 type RawItem = Record<string, unknown>;
@@ -58,9 +59,12 @@ export function toApifyTargets(sources: string[]): string[] {
 
 /** เรียก Apify แบบ run-sync แล้วรับ dataset items กลับมาทันที */
 export async function fetchViralReels(sources: string[]): Promise<RawItem[]> {
-  const token = process.env.APIFY_API_TOKEN;
-  const actorId = process.env.APIFY_ACTOR_ID || "apify~instagram-reel-scraper";
-  if (!token) throw new Error("ยังไม่ได้ตั้งค่า APIFY_API_TOKEN ใน .env.local");
+  const eff = await getCurrentEffectiveSettings();
+  const token = eff.apifyApiToken;
+  const actorId = eff.apifyActorId || "apify~instagram-reel-scraper";
+  if (!token) {
+    throw new Error("ยังไม่ได้ตั้งค่า Apify API Token สำหรับบัญชีของคุณ — กรุณาไปที่เมนู 'ตั้งค่าส่วนตัว' (/settings) เพื่อผูกคีย์ Apify");
+  }
 
   const targets = toApifyTargets(sources);
   if (!targets.length) throw new Error("ยังไม่มีรายชื่อเพจ IG ต้นทางให้สแกน");
@@ -88,9 +92,12 @@ export async function fetchViralReels(sources: string[]): Promise<RawItem[]> {
 
 /** ดึงข้อมูล Instagram Reel เดี่ยว 1 คลิปผ่าน Apify โดยตรง (ไม่จำกัดอายุ 7 วัน และไม่ข้ามโพสต์ปักหมุด) */
 export async function fetchSingleReelFromApify(canonicalReelUrl: string): Promise<CandidateInsert> {
-  const token = process.env.APIFY_API_TOKEN;
-  const actorId = process.env.APIFY_ACTOR_ID || "apify~instagram-reel-scraper";
-  if (!token) throw new Error("ยังไม่ได้ตั้งค่า APIFY_API_TOKEN ใน .env.local");
+  const eff = await getCurrentEffectiveSettings();
+  const token = eff.apifyApiToken;
+  const actorId = eff.apifyActorId || "apify~instagram-reel-scraper";
+  if (!token) {
+    throw new Error("ยังไม่ได้ตั้งค่า Apify API Token สำหรับบัญชีของคุณ — กรุณาไปที่เมนู 'ตั้งค่าส่วนตัว' (/settings) เพื่อผูกคีย์ Apify");
+  }
 
   const url = `https://api.apify.com/v2/acts/${encodeURIComponent(actorId)}/run-sync-get-dataset-items?token=${encodeURIComponent(token)}`;
   const res = await fetch(url, {

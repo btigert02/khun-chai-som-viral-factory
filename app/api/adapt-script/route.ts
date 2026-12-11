@@ -4,6 +4,7 @@ import { adaptViralReel } from "@/lib/gemini";
 import { fail, ok, readJson, UUID_RE } from "@/lib/http";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import type { GenerationMode, SomProduction, ViralCandidate } from "@/lib/types";
+import { getCurrentEffectiveSettings, recordResourceOwner } from "@/lib/user-settings";
 import { errorMessage } from "@/lib/utils";
 
 export const runtime = "nodejs";
@@ -70,11 +71,12 @@ export async function POST(req: Request) {
       }
     }
 
+    const eff = await getCurrentEffectiveSettings();
     const ingredient = await getIngredient(ingredient_id);
     const script = await adaptViralReel(candidate, ingredient);
 
     const generationMode: GenerationMode =
-      process.env.FLOW_GENERATION_MODE === "WRAPPER_API" ? "WRAPPER_API" : "ASSISTED";
+      process.env.FLOW_GENERATION_MODE === "ASSISTED" ? "ASSISTED" : "WRAPPER_API";
 
     const { data: production, error: insertError } = await sb
       .from("som_productions")
@@ -93,6 +95,7 @@ export async function POST(req: Request) {
       .select("*")
       .single();
     if (insertError) throw new Error(insertError.message);
+    await recordResourceOwner("productions", (production as SomProduction).id, eff.email);
 
     await sb.from("viral_candidates").update({ status: "ADAPTED" }).eq("id", candidate.id);
 

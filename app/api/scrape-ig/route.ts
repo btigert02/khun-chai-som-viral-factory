@@ -2,6 +2,7 @@ import { fetchViralReels, mapReelToCandidate, type CandidateInsert } from "@/lib
 import { getScheduleConfig } from "@/lib/config";
 import { fail, ok, readJson } from "@/lib/http";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { getCurrentEffectiveSettings, recordResourceOwner } from "@/lib/user-settings";
 import { errorMessage } from "@/lib/utils";
 
 export const runtime = "nodejs";
@@ -26,11 +27,20 @@ export async function POST(req: Request) {
     const rows = Array.from(byShortcode.values());
 
     if (rows.length) {
+      const eff = await getCurrentEffectiveSettings();
       // ไม่ส่งคอลัมน์ status -> แถวใหม่ได้ 'NEW' / แถวเดิมคงสถานะเดิม (ADAPTED/SKIPPED) แต่อัปเดตยอดวิวล่าสุด
-      const { error } = await getSupabaseAdmin()
+      const { data: savedRows, error } = await getSupabaseAdmin()
         .from("viral_candidates")
-        .upsert(rows, { onConflict: "ig_shortcode" });
+        .upsert(rows, { onConflict: "ig_shortcode" })
+        .select("id");
       if (error) throw new Error(error.message);
+      if (savedRows?.length) {
+        await recordResourceOwner(
+          "candidates",
+          savedRows.map((r) => String((r as { id: string }).id)),
+          eff.email,
+        );
+      }
     }
 
     return ok({

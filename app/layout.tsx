@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Noto_Sans_Thai } from "next/font/google";
 import { MobileHeader, Sidebar } from "@/components/app-nav";
+import { AppTour } from "@/components/onboarding/app-tour";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
@@ -24,7 +25,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Sidebar />
             <div className="flex min-w-0 flex-1 flex-col">
               <MobileHeader />
-              <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>
+              <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-8 md:py-8">
+                <AppTour />
+                {children}
+              </main>
             </div>
           </div>
         </Providers>

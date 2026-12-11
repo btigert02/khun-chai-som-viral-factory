@@ -48,6 +48,7 @@ export default async function StudioDetailPage({
         ingredients={data.ingredients}
         slot={data.slot}
         timezone={data.timezone}
+        flowWorkerUrl={data.flowWorkerUrl}
         wrapperEnabled={isWrapperEnabled()}
         flowUrl={FLOW_WEB_URL}
         autoRun={query.autorun === "1"}

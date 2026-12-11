@@ -42,6 +42,9 @@ export interface FlowJob {
   progress: number;
   prompt: string;
   ingredient_image_url: string | null;
+  signed_upload_url?: string | null;
+  public_video_url?: string | null;
+  uploaded_to_cloud?: boolean;
   duration_sec: number;
   aspect_ratio: string;
   resolution: "1080p" | "720p";
@@ -165,6 +168,31 @@ async function processQueue(): Promise<void> {
 
         const runner = await loadRunner();
         await runner.executeFlowJob(job, context, HOST, PORT);
+
+        // หากมี Signed Upload URL จากหน้าเว็บออนไลน์ ให้อัปโหลดไฟล์ 1080p MP4 ตรงขึ้น Supabase Storage ทันที
+        // executeFlowJob mutates job.status externally, so read via string cast to bypass TS control-flow narrowing
+        if (
+          (job.status as string) === "COMPLETED" &&
+          job.signed_upload_url &&
+          job.local_file_path &&
+          fs.existsSync(job.local_file_path)
+        ) {
+          job.status = "PROCESSING";
+          logJob(job, "DOWNLOADING_MP4", "กำลังอัปโหลดคลิป 1080p ขึ้น Cloud Storage อัตโนมัติ...", 96);
+          const fileBuffer = fs.readFileSync(job.local_file_path);
+          const uploadRes = await fetch(job.signed_upload_url, {
+            method: "PUT",
+            headers: { "Content-Type": "video/mp4" },
+            body: fileBuffer,
+          });
+          if (!uploadRes.ok) {
+            const errTxt = await uploadRes.text().catch(() => "");
+            throw new Error(`อัปโหลดคลิป 1080p ขึ้น Cloud Storage ไม่สำเร็จ (HTTP ${uploadRes.status}): ${errTxt.slice(0, 200)}`);
+          }
+          job.uploaded_to_cloud = true;
+          job.status = "COMPLETED";
+          logJob(job, "COMPLETED", "อัปโหลดคลิป 1080p ขึ้น Cloud Storage สำเร็จ!", 98);
+        }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         job.status = "FAILED";
@@ -311,6 +339,8 @@ const server = http.createServer(async (req, res) => {
         progress: 5,
         prompt,
         ingredient_image_url: typeof body.ingredient_image_url === "string" ? body.ingredient_image_url : null,
+        signed_upload_url: typeof body.signed_upload_url === "string" ? body.signed_upload_url : null,
+        public_video_url: typeof body.public_video_url === "string" ? body.public_video_url : null,
         duration_sec: typeof body.duration_sec === "number" ? body.duration_sec : 15,
         aspect_ratio: typeof body.aspect_ratio === "string" ? body.aspect_ratio : "9:16",
         resolution: body.resolution === "720p" ? "720p" : "1080p",
@@ -347,6 +377,8 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, {
         "Content-Type": "video/mp4",
         "Content-Length": stat.size,
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, OPTIONS",
       });
       fs.createReadStream(filePath).pipe(res);
       return;

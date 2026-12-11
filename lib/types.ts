@@ -132,3 +132,51 @@ export interface SessionUser {
   role: UserRole;
   status: UserStatus;
 }
+
+export interface StoredUserSettings {
+  email: string;
+  apify_api_token?: string | null;
+  apify_actor_id?: string | null;
+  gemini_api_key?: string | null;
+  gemini_model?: string | null;
+  fb_page_id?: string | null;
+  fb_page_access_token?: string | null;
+  timezone?: string;
+  active_slots?: string[];
+  max_per_day?: number;
+  target_ig_sources?: string[];
+  persona_name?: string;
+  default_character_desc?: string;
+  default_hashtags?: string;
+  flow_worker_url?: string;
+  tour_completed?: boolean;
+  updated_at: string;
+}
+
+export interface PublicUserSettings {
+  email: string;
+  is_owner_admin: boolean;
+  using_legacy_env_defaults: boolean;
+  has_apify_token: boolean;
+  apify_token_masked: string | null;
+  apify_token_source: "USER" | "OWNER_ENV" | "NONE";
+  apify_actor_id: string;
+  has_gemini_key: boolean;
+  gemini_key_masked: string | null;
+  gemini_key_source: "USER" | "OWNER_ENV" | "NONE";
+  gemini_model: string;
+  fb_page_id: string | null;
+  has_fb_token: boolean;
+  fb_token_masked: string | null;
+  fb_token_source: "USER" | "OWNER_ENV" | "NONE";
+  timezone: string;
+  active_slots: string[];
+  max_per_day: number;
+  target_ig_sources: string[];
+  persona_name: string;
+  default_character_desc: string;
+  default_hashtags: string;
+  flow_worker_url: string;
+  tour_completed: boolean;
+  updated_at: string | null;
+}

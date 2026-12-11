@@ -4,6 +4,7 @@ import { BASE_CHARACTER_DESC } from "./constants";
 import { normalizeHashtags } from "./hashtags";
 import { sanitizeFlowPrompt } from "./sanitizer";
 import type { MasterIngredient, ViralCandidate } from "./types";
+import { getCurrentEffectiveSettings } from "./user-settings";
 
 export interface AdaptedScript {
   title_th: string;
@@ -129,9 +130,12 @@ export async function adaptViralReel(
   candidate: ViralCandidate,
   ingredient: MasterIngredient | null,
 ): Promise<AdaptedScript> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new Error("ยังไม่ได้ตั้งค่า GEMINI_API_KEY ใน .env.local");
-  const configuredModel = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash";
+  const eff = await getCurrentEffectiveSettings();
+  const apiKey = eff.geminiApiKey;
+  if (!apiKey) {
+    throw new Error("ยังไม่ได้ตั้งค่า Gemini API Key สำหรับบัญชีของคุณ — กรุณาไปที่เมนู 'ตั้งค่าส่วนตัว' (/settings) เพื่อผูกคีย์ Gemini");
+  }
+  const configuredModel = eff.geminiModel?.trim() || "gemini-3.5-flash";
   // สลับโมเดลที่ปิดแล้วหรือกำลังติดคิวหนาแน่น (2.5 / 3.8) มาเริ่มที่ gemini-3.5-flash ที่เสถียรและตอบเร็วที่สุดก่อน
   const primaryModel =
     configuredModel === "gemini-2.5-flash" || configuredModel === "gemini-3.8-flash"
@@ -147,7 +151,7 @@ export async function adaptViralReel(
     ]),
   );
   const ai = new GoogleGenAI({ apiKey });
-  const characterDesc = ingredient?.base_character_desc?.trim() || BASE_CHARACTER_DESC;
+  const characterDesc = ingredient?.base_character_desc?.trim() || eff.defaultCharacterDesc || BASE_CHARACTER_DESC;
 
   const parts: Part[] = [];
   let analysisSource: AdaptedScript["analysis_source"] = "TEXT";

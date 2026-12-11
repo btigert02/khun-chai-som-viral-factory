@@ -149,10 +149,10 @@ export class WrapperApiFlowProvider implements VideoGeneratorProvider {
 }
 
 export function getVideoGenerator(mode?: GenerationMode): VideoGeneratorProvider {
-  const selected = mode ?? (process.env.FLOW_GENERATION_MODE === "WRAPPER_API" ? "WRAPPER_API" : "ASSISTED");
+  const selected = mode ?? (process.env.FLOW_GENERATION_MODE === "ASSISTED" ? "ASSISTED" : "WRAPPER_API");
   return selected === "WRAPPER_API" ? new WrapperApiFlowProvider() : new AssistedFlowProvider();
 }
 
 export function isWrapperEnabled(): boolean {
-  return process.env.FLOW_GENERATION_MODE === "WRAPPER_API" && Boolean(process.env.FLOW_WRAPPER_ENDPOINT);
+  return process.env.FLOW_GENERATION_MODE !== "ASSISTED";
 }

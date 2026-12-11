@@ -1,9 +1,9 @@
 import "server-only";
-import { getScheduleConfig } from "./config";
 import { FB_MAX_SCHEDULE_DAYS } from "./constants";
 import { publishReelToPage } from "./facebook";
 import { getSupabaseAdmin } from "./supabase/server";
 import type { PublishSlot, SomProduction } from "./types";
+import { getResourceOwnerEmail, resolveUserSettingsByEmail } from "./user-settings";
 import { errorMessage } from "./utils";
 
 export interface PublishOutcome {
@@ -102,10 +102,15 @@ export async function scheduleSlotOnFacebook(slotId: string): Promise<PublishSlo
     const prod = prodData as SomProduction;
     if (!prod.mp4_storage_url) throw new Error("โปรดักชันนี้ยังไม่มีไฟล์ MP4");
 
-    const config = await getScheduleConfig();
-    const pageId = process.env.FB_PAGE_ID || config.page_id;
-    const accessToken = process.env.FB_PAGE_ACCESS_TOKEN;
-    if (!pageId || !accessToken) throw new Error("ยังไม่ได้ตั้งค่า FB_PAGE_ID / FB_PAGE_ACCESS_TOKEN");
+    const ownerEmail = await getResourceOwnerEmail("productions", prod.id);
+    const eff = await resolveUserSettingsByEmail(ownerEmail);
+    const pageId = eff.fbPageId;
+    const accessToken = eff.fbPageAccessToken;
+    if (!pageId || !accessToken) {
+      throw new Error(
+        "ยังไม่ได้ตั้งค่า Facebook Page ID / Page Access Token สำหรับบัญชีของคุณ — กรุณาไปที่เมนู 'ตั้งค่าส่วนตัว' (/settings)",
+      );
+    }
 
     const description = [prod.fb_caption_th.trim(), prod.fb_hashtags.trim()].filter(Boolean).join("\n\n");
     const result = await publishReelToPage({
@@ -188,10 +193,15 @@ export async function publishSlot(slotId: string, opts: { force?: boolean } = {}
     const prod = prodData as SomProduction;
     if (!prod.mp4_storage_url) throw new Error("โปรดักชันนี้ยังไม่มีไฟล์ MP4");
 
-    const config = await getScheduleConfig();
-    const pageId = process.env.FB_PAGE_ID || config.page_id;
-    const accessToken = process.env.FB_PAGE_ACCESS_TOKEN;
-    if (!pageId || !accessToken) throw new Error("ยังไม่ได้ตั้งค่า FB_PAGE_ID / FB_PAGE_ACCESS_TOKEN");
+    const ownerEmail = await getResourceOwnerEmail("productions", prod.id);
+    const eff = await resolveUserSettingsByEmail(ownerEmail);
+    const pageId = eff.fbPageId;
+    const accessToken = eff.fbPageAccessToken;
+    if (!pageId || !accessToken) {
+      throw new Error(
+        "ยังไม่ได้ตั้งค่า Facebook Page ID / Page Access Token สำหรับบัญชีของคุณ — กรุณาไปที่เมนู 'ตั้งค่าส่วนตัว' (/settings)",
+      );
+    }
 
     const description = [prod.fb_caption_th.trim(), prod.fb_hashtags.trim()].filter(Boolean).join("\n\n");
     const result = await publishReelToPage({

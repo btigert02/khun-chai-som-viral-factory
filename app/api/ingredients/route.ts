@@ -2,6 +2,7 @@ import { BASE_CHARACTER_DESC } from "@/lib/constants";
 import { fail, ok, readJson } from "@/lib/http";
 import { listIngredients } from "@/lib/queries";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { getCurrentEffectiveSettings, recordResourceOwner } from "@/lib/user-settings";
 import { errorMessage } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -14,9 +15,10 @@ export async function GET() {
   }
 }
 
-/** POST /api/ingredients — บันทึก Master Ingredient หลังอัปโหลดรูปขึ้น Storage แล้ว */
+/** POST /api/ingredients — บันทึก Master Ingredient รายบุคคลหลังอัปโหลดรูปขึ้น Storage แล้ว */
 export async function POST(req: Request) {
   try {
+    const eff = await getCurrentEffectiveSettings();
     const body = await readJson<{
       name?: string;
       image_url?: string;
@@ -30,10 +32,16 @@ export async function POST(req: Request) {
     if (!imageUrl || !/^https?:\/\//.test(imageUrl)) return fail("image_url ไม่ถูกต้อง");
 
     const sb = getSupabaseAdmin();
-    const { count } = await sb.from("master_ingredients").select("id", { count: "exact", head: true });
-    const makeDefault = Boolean(body.is_default) || !count;
-    if (makeDefault) {
-      await sb.from("master_ingredients").update({ is_default: false }).eq("is_default", true);
+    const existingOwned = await listIngredients();
+    const makeDefault = Boolean(body.is_default) || existingOwned.length === 0;
+    if (makeDefault && existingOwned.length > 0) {
+      await sb
+        .from("master_ingredients")
+        .update({ is_default: false })
+        .in(
+          "id",
+          existingOwned.map((i) => i.id),
+        );
     }
 
     const { data, error } = await sb
@@ -41,13 +49,14 @@ export async function POST(req: Request) {
       .insert({
         name,
         image_url: imageUrl,
-        base_character_desc: body.base_character_desc?.trim() || BASE_CHARACTER_DESC,
+        base_character_desc: body.base_character_desc?.trim() || eff.defaultCharacterDesc || BASE_CHARACTER_DESC,
         source_prompt: body.source_prompt?.trim() || null,
         is_default: makeDefault,
       })
       .select("*")
       .single();
     if (error) throw new Error(error.message);
+    await recordResourceOwner("ingredients", (data as { id: string }).id, eff.email);
     return ok({ ingredient: data }, 201);
   } catch (e) {
     return fail(errorMessage(e), 500);

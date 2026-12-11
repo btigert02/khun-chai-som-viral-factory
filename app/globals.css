@@ -216,3 +216,47 @@ progress.kcs-progress::-moz-progress-bar {
     color: var(--muted-foreground);
   }
 }
+
+/* Native <dialog> scroll containment & Persistent App Tour Popover per modern-web-guidance */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+[data-tour-active="true"] {
+  anchor-name: --kcs-tour-target;
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+  border-radius: var(--radius-md);
+}
+
+@supports not selector(:popover-open) {
+  [popover]:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+[popover].kcs-tour-popover:is(:popover-open, .\:popover-open) {
+  display: block;
+}
+
+@supports (position-area: inline-end center) {
+  [popover].kcs-tour-popover {
+    inset: auto;
+    margin: 0.85rem;
+    position-anchor: --kcs-tour-target;
+    position-area: inline-end center;
+    position-try-fallbacks: flip-inline, block-end span-inline-end, block-end center, flip-block;
+  }
+}
+
+@supports not (position-area: inline-end center) {
+  [popover].kcs-tour-popover {
+    position: fixed;
+    inset: auto 1rem 1rem auto;
+    margin: 0;
+  }
+}

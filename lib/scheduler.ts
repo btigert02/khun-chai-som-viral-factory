@@ -5,6 +5,7 @@ import { scheduleSlotOnFacebook } from "./publisher";
 import { getSupabaseAdmin } from "./supabase/server";
 import { addDays, normalizeSlots, todayInTz, zonedTimeToUtc } from "./time";
 import type { PublishSlot, SomProduction } from "./types";
+import { getResourceOwnerEmail, recordResourceOwner } from "./user-settings";
 
 const HORIZON_DAYS = 60;
 
@@ -45,9 +46,10 @@ export async function assignNextAvailableSlot(productionId: string): Promise<Pub
     return existingSlot;
   }
 
-  const config = await getScheduleConfig();
+  const ownerEmail = await getResourceOwnerEmail("productions", productionId);
+  const config = await getScheduleConfig(ownerEmail);
   const slots = normalizeSlots(config.active_slots);
-  if (!slots.length) throw new Error("ยังไม่ได้ตั้งค่าเวลาโพสต์ในหน้า ปฏิทินคิวโพสต์");
+  if (!slots.length) throw new Error("ยังไม่ได้ตั้งค่าเวลาโพสต์ในหน้า ตั้งค่าส่วนตัว หรือ ปฏิทินคิวโพสต์");
   const maxPerDay = Math.min(MAX_SLOTS_PER_DAY, effectiveMaxPerDay(config));
   const tz = config.timezone;
 
@@ -104,6 +106,9 @@ export async function assignNextAvailableSlot(productionId: string): Promise<Pub
         throw new Error(insertError.message);
       }
 
+      const createdSlot = inserted as PublishSlot;
+      await recordResourceOwner("slots", createdSlot.id, ownerEmail);
+
       const { error: statusError } = await sb
         .from("som_productions")
         .update({ status: "SCHEDULED", error_message: null })
@@ -112,9 +117,9 @@ export async function assignNextAvailableSlot(productionId: string): Promise<Pub
 
       // หากเวลาโพสต์อยู่ในช่วงไม่เกิน 29 วัน ให้ส่งคลิปขึ้นไปตั้งเวลารอไว้บนเพจ Facebook ทันที (ปิดคอมได้เลย)
       if (scheduledAt.getTime() <= Date.now() + FB_MAX_SCHEDULE_DAYS * 24 * 60 * 60 * 1000) {
-        return await scheduleSlotOnFacebook((inserted as PublishSlot).id);
+        return await scheduleSlotOnFacebook(createdSlot.id);
       }
-      return inserted as PublishSlot;
+      return createdSlot;
     }
   }
 
